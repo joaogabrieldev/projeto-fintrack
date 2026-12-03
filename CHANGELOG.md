@@ -18,9 +18,13 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 - `Dockerfile` multi-stage com Next.js `output: "standalone"` e usuário sem privilégios
 - Workflow `docker.yml` que publica a imagem no Docker Hub (`main`, `develop` e tags `v*`)
 - Documentação de Docker em `docs/docker.md`
+- Deploy contínuo: job `deploy` no `ci.yml` publica a `main` na Vercel só depois das validações e faz um teste de fumaça em `/api/health`
+- `vercel.json` desliga o deploy automático da Vercel na `main`; as outras branches continuam com preview
+- Documentação da esteira de CI/CD em `docs/deploy.md`
 
 ### Changed
 
+- Variáveis de teste do CI passam a ser do job `quality`, para não chegarem ao build de produção
 - Rotas da API passam pelo `instrumentRouteHandler`; os `try/catch` repetidos que montavam o 500 foram centralizados nele
 - CI e documentação passam a exigir Node.js 22 (o Node 20 saiu de suporte e o `@prometheus-io/client` exige 22+)
 
