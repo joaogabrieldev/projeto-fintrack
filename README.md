@@ -90,7 +90,7 @@ Configuração dos secrets, tags publicadas e uso com SQLite local: [docs/docker
 
 A aplicação está no ar em [fintrack-omega-snowy.vercel.app](https://fintrack-omega-snowy.vercel.app).
 
-A cada merge na `main`, o workflow de CI valida o código e, só se tudo passar, publica a nova versão na Vercel e testa o `/api/health` em produção. As outras branches ganham um preview da Vercel para homologação.
+A cada merge na `main`, o workflow de CI valida o código e, só se tudo passar, publica a nova versão na Vercel e testa o `/api/health` do deploy novo. As outras branches ganham um preview da Vercel para homologação.
 
 Esteira, configuração dos secrets, rollback e roteiro de demonstração: [docs/deploy.md](docs/deploy.md).
 

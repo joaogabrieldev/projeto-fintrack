@@ -14,10 +14,12 @@ Validate observability stack ─┘  configuração do Prometheus, alertas e OTe
    ↓ os dois passaram
 Deploy to production             vercel pull → vercel build → vercel deploy --prod
    ↓
-Smoke test                       GET /api/health em produção precisa responder 200
+Smoke test                       GET /api/health no deploy recém-criado precisa responder "status":"ok"
 ```
 
 Se qualquer validação falhar, o job de deploy aparece como **skipped** e a produção continua na versão anterior. Se o teste de fumaça falhar, a esteira fica vermelha e avisa a equipe de que a versão publicada está com problema.
+
+O teste de fumaça usa a URL própria do deploy recém-criado, e não o domínio de produção. Logo depois da publicação, o domínio ainda pode responder pela versão anterior por alguns instantes, e o teste acabaria validando a versão errada. A URL de cada deploy fica atrás do login da Vercel; o `vercel curl` passa por essa proteção com o token do job.
 
 ## 2. O que acontece em cada evento
 
@@ -65,7 +67,7 @@ Na primeira execução, o GitHub cria o environment `production`. A aba **Deploy
 
 Para voltar à versão anterior, abra **Deployments** no painel da Vercel e use **Instant Rollback** no deploy anterior, ou rode `vercel rollback`. A troca acontece em segundos, sem novo build. No plano Hobby, só é possível voltar para o deploy de produção imediatamente anterior.
 
-> **Atenção:** depois de um rollback, a Vercel deixa de apontar o domínio de produção para os deploys novos. O job de deploy continua verde, porque o teste de fumaça encontra a versão antiga respondendo, mas a versão nova não vai ao ar. Para voltar ao normal, promova o deploy desejado no painel (**Promote**) ou rode `vercel promote <url-do-deploy>`.
+> **Atenção:** depois de um rollback, a Vercel deixa de apontar o domínio de produção para os deploys novos. O job de deploy continua verde, porque o teste de fumaça valida o deploy novo pela URL própria dele, mas o domínio continua na versão antiga. Para voltar ao normal, promova o deploy desejado no painel (**Promote**) ou rode `vercel promote <url-do-deploy>`.
 
 ## 6. Roteiro da demonstração
 
