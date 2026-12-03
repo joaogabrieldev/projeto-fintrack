@@ -31,7 +31,7 @@ A aplicação é acessada em `http://localhost:3000`.
 
 ### Homologação / Preview
 
-É o ambiente destinado à validação de alterações provenientes de Pull Requests e releases. Quando a plataforma de deploy utilizada pela equipe oferecer Preview Deployments, cada PR poderá possuir uma versão temporária para validação.
+É o ambiente destinado à validação de alterações provenientes de Pull Requests e releases. A Vercel gera um preview para cada branch diferente da `main`, acessível por quem é do time.
 
 Antes de aprovar uma alteração, devem ser verificados:
 
@@ -45,7 +45,7 @@ Antes de aprovar uma alteração, devem ser verificados:
 
 ### Produção
 
-Produção corresponde à versão integrada na `main` e publicada pelo processo de deploy contínuo definido pela equipe.
+Produção corresponde à versão integrada na `main`, publicada na Vercel pelo job de deploy do CI só depois que todas as validações passam. Endereço: <https://fintrack-omega-snowy.vercel.app>. Detalhes da esteira em [deploy.md](deploy.md).
 
 Nenhum segredo deve ser armazenado no Git. Variáveis de produção devem ser configuradas na plataforma de hospedagem.
 

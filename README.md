@@ -86,6 +86,14 @@ docker run -d -p 3000:3000 --env-file .env <usuario-dockerhub>/fintrack:latest
 
 Configuração dos secrets, tags publicadas e uso com SQLite local: [docs/docker.md](docs/docker.md).
 
+## Deploy contínuo
+
+A aplicação está no ar em [fintrack-omega-snowy.vercel.app](https://fintrack-omega-snowy.vercel.app).
+
+A cada merge na `main`, o workflow de CI valida o código e, só se tudo passar, publica a nova versão na Vercel e testa o `/api/health` em produção. As outras branches ganham um preview da Vercel para homologação.
+
+Esteira, configuração dos secrets, rollback e roteiro de demonstração: [docs/deploy.md](docs/deploy.md).
+
 ## Scripts Disponíveis
 
 | Comando          | Descrição                    |

@@ -19,16 +19,17 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  DATABASE_URL: file:./data/fintrack.db
-  AUTH_SECRET: ci-test-secret-do-not-use-in-production
-  NEXTAUTH_URL: http://localhost:3000
-
 jobs:
   quality:
     name: Validate application
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    # Valores só de teste, no nível do job para não vazarem para o build de produção do deploy.
+    env:
+      DATABASE_URL: file:./data/fintrack.db
+      AUTH_SECRET: ci-test-secret-do-not-use-in-production
+      NEXTAUTH_URL: http://localhost:3000
 
     steps:
       - name: Checkout repository
@@ -97,3 +98,58 @@ jobs:
         run: |
           docker compose -f observability/compose.yaml config --quiet
           jq empty observability/grafana/dashboards/fintrack-golden-signals.json
+
+  # CD: só chega em produção o commit da main que passou pelos dois jobs acima.
+  # O vercel.json desliga o deploy automático da Vercel na main; as outras branches
+  # continuam ganhando preview da Vercel (homologação). Configuração em docs/deploy.md.
+  deploy:
+    name: Deploy to production
+    needs: [quality, observability]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment:
+      name: production
+      url: ${{ env.PRODUCTION_URL }}
+
+    # Configure em Settings → Secrets and variables → Actions:
+    #   Variables: VERCEL_ORG_ID e VERCEL_PROJECT_ID
+    #   Secrets:   VERCEL_TOKEN
+    env:
+      PRODUCTION_URL: https://fintrack-omega-snowy.vercel.app
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@66.6.0
+
+      # Traz as variáveis de produção cadastradas na Vercel: os segredos da aplicação não passam pelo GitHub.
+      - name: Pull production settings
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build application
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to Vercel
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      # Testa o domínio de produção: a URL própria de cada deploy fica atrás do login da Vercel.
+      - name: Smoke test
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 "$PRODUCTION_URL/api/health"
