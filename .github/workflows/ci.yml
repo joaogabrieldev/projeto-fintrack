@@ -147,9 +147,15 @@ jobs:
       - name: Build application
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
+      # O stdout do vercel deploy é só a URL do deploy criado; o progresso vai para o stderr.
       - name: Deploy to Vercel
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" > deployment-url.txt
 
-      # Testa o domínio de produção: a URL própria de cada deploy fica atrás do login da Vercel.
+      # Testa o deploy recém-criado, não o domínio: logo após o alias, o domínio ainda pode
+      # responder pela versão anterior. O vercel curl passa pelo login que protege cada deploy.
       - name: Smoke test
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 "$PRODUCTION_URL/api/health"
+        run: |
+          body=$(vercel curl /api/health --deployment "$(tail -n 1 deployment-url.txt)" --yes --token="$VERCEL_TOKEN" -- --fail --silent --show-error --retry 5 --retry-delay 10)
+          echo "$body"
+          # Confere o corpo, não só o código de saída: o 503 do health e a tela de login não têm "status":"ok".
+          [[ "$body" == *'"status":"ok"'* ]]

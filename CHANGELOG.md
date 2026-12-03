@@ -18,7 +18,7 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 - `Dockerfile` multi-stage com Next.js `output: "standalone"` e usuário sem privilégios
 - Workflow `docker.yml` que publica a imagem no Docker Hub (`main`, `develop` e tags `v*`)
 - Documentação de Docker em `docs/docker.md`
-- Deploy contínuo: job `deploy` no `ci.yml` publica a `main` na Vercel só depois das validações e faz um teste de fumaça em `/api/health`
+- Deploy contínuo: job `deploy` no `ci.yml` publica a `main` na Vercel só depois das validações e faz um teste de fumaça em `/api/health` do deploy recém-criado
 - `vercel.json` desliga o deploy automático da Vercel na `main`; as outras branches continuam com preview
 - Documentação da esteira de CI/CD em `docs/deploy.md`
 
