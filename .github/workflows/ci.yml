@@ -153,9 +153,10 @@ jobs:
 
       # Testa o deploy recém-criado, não o domínio: logo após o alias, o domínio ainda pode
       # responder pela versão anterior. O vercel curl passa pelo login que protege cada deploy.
+      # Sem --token: o vercel curl repassa essa flag ao curl; a CLI já lê o VERCEL_TOKEN do ambiente.
       - name: Smoke test
         run: |
-          body=$(vercel curl /api/health --deployment "$(tail -n 1 deployment-url.txt)" --yes --token="$VERCEL_TOKEN" -- --fail --silent --show-error --retry 5 --retry-delay 10)
+          body=$(vercel curl /api/health --deployment "$(tail -n 1 deployment-url.txt)" --yes -- --fail --silent --show-error --retry 5 --retry-delay 10)
           echo "$body"
           # Confere o corpo, não só o código de saída: o 503 do health e a tela de login não têm "status":"ok".
           [[ "$body" == *'"status":"ok"'* ]]
