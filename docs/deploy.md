@@ -19,7 +19,7 @@ Smoke test                       GET /api/health no deploy recém-criado precisa
 
 Se qualquer validação falhar, o job de deploy aparece como **skipped** e a produção continua na versão anterior. Se o teste de fumaça falhar, a esteira fica vermelha e avisa a equipe de que a versão publicada está com problema.
 
-O teste de fumaça usa a URL própria do deploy recém-criado, e não o domínio de produção. Logo depois da publicação, o domínio ainda pode responder pela versão anterior por alguns instantes, e o teste acabaria validando a versão errada. A URL de cada deploy fica atrás do login da Vercel; o `vercel curl` passa por essa proteção com o token do job.
+O teste de fumaça usa a URL própria do deploy recém-criado, e não o domínio de produção. Logo depois da publicação, o domínio ainda pode responder pela versão anterior por alguns instantes, e o teste acabaria validando a versão errada. A URL de cada deploy fica atrás do login da Vercel; o `vercel curl` passa por essa proteção com o segredo de **Protection Bypass for Automation** do projeto (seção 4, passo 4).
 
 ## 2. O que acontece em cada evento
 
@@ -60,6 +60,9 @@ Faça esta configuração **antes** do merge desta mudança na `main`. Sem ela, 
    Os dois IDs não são segredos e por isso ficam em **Variables**, como o `DOCKERHUB_USERNAME` do workflow de Docker. Só o token fica em **Secrets**.
 
 3. As variáveis da aplicação continuam cadastradas só na Vercel (**Project Settings → Environment Variables**, ambiente Production): `AUTH_SECRET`, `DATABASE_URL` e `DATABASE_AUTH_TOKEN`. O `METRICS_TOKEN` é opcional. O `vercel pull` baixa essas variáveis dentro do job de deploy, e o GitHub não guarda nenhuma delas.
+4. Na Vercel, em **Project Settings → Deployment Protection → Protection Bypass for Automation**, clique em **Add Secret** e use uma nota como "teste de fumaça do CI". O teste de fumaça precisa desse segredo para passar pelo login que protege a URL de cada deploy. O `vercel curl` busca o segredo no projeto usando o `VERCEL_TOKEN`, então ele não vai para o GitHub. Sem esse segredo, o deploy publica a versão nova, mas o passo `Smoke test` falha com `Protected by Vercel Authentication`.
+
+   Quem tiver esse segredo consegue abrir os previews protegidos. Se ele vazar, revogue e gere outro na mesma tela.
 
 Na primeira execução, o GitHub cria o environment `production`. A aba **Deployments** do repositório passa a mostrar o histórico de publicações com o link da aplicação. Para exigir aprovação manual antes de cada deploy, adicione **Required reviewers** em **Settings → Environments → production**.
 
@@ -87,5 +90,6 @@ O deploy leva de 2 a 4 minutos depois das validações. Grave um vídeo da estei
 | `Pull production settings` falha com erro de token             | `VERCEL_TOKEN` ausente, expirado ou de outro time                                                               | Gerar um token novo no time do projeto e atualizar o secret             |
 | `Pull production settings` não encontra o projeto              | `VERCEL_ORG_ID` ou `VERCEL_PROJECT_ID` errados, ou criados em Secrets em vez de Variables                       | Conferir os valores na aba **Variables**                                |
 | `Build application` falha com `DATABASE_URL não está definida` | Variável ausente no ambiente Production da Vercel, ou marcada como Sensitive (o `vercel pull` não traz o valor) | Cadastrar a variável no ambiente Production sem a opção Sensitive       |
+| `Smoke test` falha com `Protected by Vercel Authentication`    | O projeto não tem segredo de Protection Bypass for Automation                                                   | Criar o segredo (seção 4, passo 4) e rodar o job de novo                |
 | `Smoke test` falha com 503                                     | A aplicação subiu, mas o banco não responde                                                                     | Conferir o Turso e o `DATABASE_AUTH_TOKEN`; se precisar, fazer rollback |
 | Job verde, mas a versão antiga continua no ar                  | Um rollback anterior desligou a promoção automática                                                             | `vercel promote` no deploy novo (seção 5)                               |
